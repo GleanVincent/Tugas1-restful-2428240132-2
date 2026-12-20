@@ -10,6 +10,7 @@ const { notFoundHandler, errorHandler } = require("./middlewares/errorHandler");
 
 const apotekRoutes = require("./routes/apotekRoutes");
 const mongoose = require("mongoose"); // tambahkan di antara require lainnya
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -52,6 +53,7 @@ app.get("/", (req, res) => {
 // ---------- Route per modul ----------
 app.use("/Medicines", apotekRoutes);
 app.use('/Pemasok', pemasokRoutes);                          // di bawah app.use('/mahasiswa', ...)
+app.use("/Auth", authRoutes);
 
 // ---------- Handler 404 dan error handler (paling bawah) ----------
 app.use(notFoundHandler);

@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "npm --prefix restful-api-app run dev",
-    "seed": "npm --prefix restful-api-app run seed"
+    "seed": "npm --prefix restful-api-app run seed",
+    "seed:admin": "npm --prefix restful-api-app run seed:admin",
+    "dev:frontend": "npm --prefix frontend run dev"
   }
 }

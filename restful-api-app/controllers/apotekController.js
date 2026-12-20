@@ -1,8 +1,12 @@
 const Obat = require("../models/apotekModels");
 const { errorHttp } = require("../middlewares/errorHandler");
 const Pemasok = require("../models/pemasokModels");
-const FIELD_SORT = ["nama", "createdAt"];
-const FIELD_BOLEH_DIPILIH = ["nama", "pemasokId", "createdAt"];
+const {
+  kategoriBentukValid,
+  kategoriObatDariNama,
+} = require("../utils/kategoriObat");
+const FIELD_SORT = ["nama", "harga", "createdAt"];
+const FIELD_BOLEH_DIPILIH = ["nama", "kategori", "harga", "pemasokId", "createdAt"];
 
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAKS = 50;
@@ -16,7 +20,10 @@ function angkaAman(nilai, bawaan, min, maks) {
 
 exports.create = async (req, res) => {
   try {
-    const obat = await Obat.create(req.body);
+    const kategori = kategoriBentukValid(req.body.kategori)
+      ? req.body.kategori
+      : kategoriObatDariNama(req.body.nama);
+    const obat = await Obat.create({ ...req.body, ...(kategori && { kategori }) });
     await obat.populate("pemasokId", "kode nama");
     res.status(201).json(obat);
   } catch (err) {
@@ -69,6 +76,13 @@ exports.getAll = async (req, res) => {
   }
 
   const [data, total] = await Promise.all([query, Obat.countDocuments(filter)]);
+  if (!select || select.split(" ").includes("kategori")) {
+    data.forEach((obat) => {
+      if (!kategoriBentukValid(obat.kategori)) {
+        obat.kategori = kategoriObatDariNama(obat.nama);
+      }
+    });
+  }
 
   res.json({ data, page, limit, total, totalPages: Math.ceil(total / limit) });
 };;;
@@ -76,13 +90,20 @@ exports.getAll = async (req, res) => {
 exports.getById = async (req, res) => {
   const data = await Obat.findById(req.params.id).populate("pemasokId", "kode nama");
   if (!data) throw errorHttp(404, "Data tidak ditemukan");
+  if (!kategoriBentukValid(data.kategori)) {
+    data.kategori = kategoriObatDariNama(data.nama);
+  }
   res.json(data);
 };
 
 exports.update = async (req, res) => {
+  const updates = { ...req.body };
+  if (!kategoriBentukValid(updates.kategori) && updates.nama) {
+    updates.kategori = kategoriObatDariNama(updates.nama);
+  }
   const data = await Obat.findByIdAndUpdate(
     req.params.id,
-    req.body,
+    updates,
     { returnDocument: 'after', runValidators: true }
   );
   if (!data) throw errorHttp(404, 'Data tidak ditemukan');

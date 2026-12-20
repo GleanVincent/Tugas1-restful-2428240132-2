@@ -7,6 +7,7 @@ require("dotenv").config({
 const mongoose = require("mongoose");
 const Pemasok = require("./models/pemasokModels");
 const Obat = require("./models/apotekModels");
+const { kategoriObatDariNama } = require("./utils/kategoriObat");
 
 const PEMASOK = [
   { kode: "PMK001", nama: "PT Kimia Farma Trading & Distribution" },
@@ -42,6 +43,12 @@ const OBAT = [
   "Vitamin B Complex",
 ];
 
+const HARGA_OBAT = [
+  5000, 8000, 12000, 9000, 6500, 18000, 17000, 25000, 12000, 65000,
+  28000, 14000, 7000, 11000, 4000, 5000, 22000, 55000, 18000, 6000,
+  3500, 30000, 85000, 16000, 15000,
+];
+
 async function main() {
   if (!process.env.DB_URI) {
     throw new Error("DB_URI belum diatur pada file .env");
@@ -54,8 +61,10 @@ async function main() {
     await Pemasok.deleteMany({});
 
     const pemasok = await Pemasok.insertMany(PEMASOK);
-    const obat = OBAT.map((nama, i) => ({
-      nama,
+    const obat = OBAT.map((item, i) => ({
+      nama: item,
+      kategori: kategoriObatDariNama(item) || "Lainnya",
+      harga: HARGA_OBAT[i],
       pemasokId: pemasok[i % pemasok.length]._id,
     }));
     await Obat.insertMany(obat);
