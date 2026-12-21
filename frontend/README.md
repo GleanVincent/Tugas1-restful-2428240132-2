@@ -1,16 +1,56 @@
-# React + Vite
+# 2428240132-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend React + Vite untuk aplikasi SIAP (Sistem Informasi Apotek). Proyek yang sama mencakup praktik Kuis 2 (Vite, routing, env, dan konsumsi API), Kuis 3 (form, validasi klien, dan state bersarang), serta Tugas 4 (Axios, JWT, route terlindungi, dan CRUD).
 
-Currently, two official plugins are available:
+NPM `2428240132` ditampilkan pada header aplikasi agar tetap terlihat saat mengambil screenshot.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Persiapan
 
-## React Compiler
+- Node.js versi LTS dan npm.
+- API Tugas 3 berjalan di `http://localhost:3000`.
+- MongoDB dan variabel lingkungan API sudah dikonfigurasi pada `.env` di root repository. File tersebut tidak boleh diunggah ke GitHub.
+- Pastikan konfigurasi API mencakup `CORS_ORIGIN=http://localhost:5173`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+API menggunakan Express dan route `/Auth`, `/Medicines`, serta `/Pemasok`. Jalankan backend dari folder `restful-api-app` pada terminal terpisah:
 
-## Expanding the Oxlint configuration
+```powershell
+cd restful-api-app
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Menjalankan frontend
+
+Dari folder `frontend`:
+
+```powershell
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Buka alamat Vite yang ditampilkan di terminal (default `http://localhost:5173`). Saat development, request `/api/*` diteruskan ke API `http://localhost:3000`; `vite.config.js` membaca `BACKEND_URL` dari env. Nilai default tersedia bila `.env.local` belum dibuat.
+
+| Variabel | Kegunaan | Nilai development |
+| --- | --- | --- |
+| `VITE_API_URL` | Base URL Axios yang dapat diakses browser | `/api` |
+| `BACKEND_URL` | Target proxy Vite saat development | `http://localhost:3000` |
+
+Jika frontend memanggil API secara langsung (tanpa proxy), isi `VITE_API_URL` dengan URL API dan pastikan origin frontend diizinkan oleh CORS backend.
+
+## Fitur
+
+- `/login` dan `/register`: autentikasi dan validasi input.
+- `/obat`: baca, tambah, ubah, dan hapus data obat; hapus hanya tersedia untuk admin.
+- `/pemasok`: CRUD pemasok dengan validasi dan state alamat bersarang (`alamat.jalan`, `alamat.kota`); hapus hanya tersedia untuk admin.
+- Token JWT disimpan di `sessionStorage` dan dikirim sebagai `Authorization: Bearer ...`.
+- Halaman data terlindungi; sesi diperiksa melalui endpoint `/Auth/me`.
+
+## Validasi dan pengumpulan
+
+```powershell
+npm run lint
+npm run build
+```
+
+Untuk praktik dan pengumpulan, gunakan nama repository GitHub `2428240132-frontend`. Jangan unggah `node_modules`, `dist`, `.env`, atau `.env.local`; file-file tersebut diabaikan oleh Git.

@@ -37,7 +37,9 @@ export default function RegisterPage() {
     event.preventDefault();
     const nextErrors = {};
 
-    if (!formData.nama.trim()) nextErrors.nama = "Nama wajib diisi.";
+    if (formData.nama.trim().length < 2) {
+      nextErrors.nama = "Nama minimal 2 karakter.";
+    }
     if (formData.password.length < 8) {
       nextErrors.password = "Password minimal 8 karakter.";
     }
