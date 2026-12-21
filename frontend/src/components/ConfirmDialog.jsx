@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { AlertIcon, LogoutIcon } from "./Icons";
 
 export default function ConfirmDialog({
   title,
@@ -23,8 +24,14 @@ export default function ConfirmDialog({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [busy, onCancel]);
 
+  function handleOverlayClick(event) {
+    if (event.target === event.currentTarget && !busy) {
+      onCancel();
+    }
+  }
+
   return (
-    <div className="confirm-overlay">
+    <div className="confirm-overlay" onClick={handleOverlayClick}>
       <section
         className="confirm-dialog"
         role="alertdialog"
@@ -36,7 +43,11 @@ export default function ConfirmDialog({
           className={`confirm-icon ${variant === "danger" ? "is-danger" : ""}`}
           aria-hidden="true"
         >
-          {variant === "danger" ? "!" : "?"}
+          {variant === "danger" ? (
+            <AlertIcon size={22} />
+          ) : (
+            <LogoutIcon size={20} />
+          )}
         </span>
         <div className="confirm-copy">
           <h2 id="confirm-dialog-title">{title}</h2>

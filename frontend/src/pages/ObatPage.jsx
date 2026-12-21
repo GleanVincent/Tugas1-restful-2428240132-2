@@ -1,6 +1,19 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import api, { getApiError } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
+import {
+  CloseIcon,
+  EditIcon,
+  EmptyBoxIcon,
+  LayersIcon,
+  PillIcon,
+  PlusIcon,
+  SearchIcon,
+  TagIcon,
+  TrashIcon,
+  TruckIcon,
+} from "../components/Icons";
+import Toast from "../components/Toast";
 import useApiData from "../hooks/useApiData";
 import useAuth from "../hooks/useAuth";
 
@@ -15,61 +28,120 @@ const BENTUK_OBAT = [
   "Lainnya",
 ];
 
-function TabelObat({ data, isAdmin, onEdit, onDelete }) {
-  const formatRupiah = (nilai) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(Number(nilai) || 0);
+const CATEGORY_CLASS = {
+  Tablet: "cat-tablet",
+  Kapsul: "cat-kapsul",
+  Cair: "cat-cair",
+  Serbuk: "cat-serbuk",
+  Salep: "cat-salep",
+  Tetes: "cat-tetes",
+  Inhaler: "cat-inhaler",
+  Lainnya: "cat-lainnya",
+};
 
+const formatRupiah = (nilai) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(nilai) || 0);
+
+function SkeletonTable() {
   return (
-    <div className="tabel-wrap medicine-table-wrap">
+    <div className="skeleton-list" aria-label="Memuat data obat">
+      <div className="skeleton-row" />
+      <div className="skeleton-row" />
+      <div className="skeleton-row" />
+      <div className="skeleton-row" />
+      <div className="skeleton-row" />
+    </div>
+  );
+}
+
+function TabelObat({ data, isAdmin, editingId, onEdit, onDelete }) {
+  return (
+    <div className="tabel-wrap">
       <table aria-label="Daftar data obat">
         <thead>
           <tr>
-            <th>No.</th>
+            <th className="col-index">No.</th>
             <th>Nama Obat</th>
             <th>Kategori</th>
             <th>Harga</th>
-            <th>Kode Pemasok</th>
-            <th>Nama Pemasok</th>
+            <th>Pemasok</th>
             <th>Dibuat</th>
-            <th>Aksi</th>
+            <th className="action-col-head">Aksi</th>
           </tr>
         </thead>
         <tbody>
-          {data.map((obat, index) => (
-            <tr key={obat._id}>
-              <td data-label="No.">{index + 1}</td>
-              <td data-label="Nama Obat">{obat.nama}</td>
-              <td data-label="Kategori">{obat.kategori || "Belum diatur"}</td>
-              <td data-label="Harga" className="medicine-price">
-                {formatRupiah(obat.harga)}
-              </td>
-              <td data-label="Kode Pemasok">{obat.pemasokId?.kode || "-"}</td>
-              <td data-label="Nama Pemasok">{obat.pemasokId?.nama || "-"}</td>
-              <td data-label="Dibuat">
-                {obat.createdAt
-                  ? new Date(obat.createdAt).toLocaleDateString("id-ID")
-                  : "-"}
-              </td>
-              <td data-label="Aksi">
-                <button type="button" onClick={() => onEdit(obat)}>
-                  Ubah
-                </button>
-                {isAdmin && (
-                  <button
-                    className="delete-button"
-                    type="button"
-                    onClick={() => onDelete(obat)}
-                  >
-                    Hapus
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
+          {data.map((obat, index) => {
+            const isRowEditing = editingId === obat._id;
+            const badgeClass =
+              CATEGORY_CLASS[obat.kategori] || "cat-lainnya";
+
+            return (
+              <tr
+                key={obat._id}
+                className={isRowEditing ? "is-editing" : undefined}
+              >
+                <td data-label="No." className="col-index">
+                  {String(index + 1).padStart(2, "0")}
+                </td>
+                <td data-label="Nama Obat">
+                  <span className="entity-name">{obat.nama}</span>
+                </td>
+                <td data-label="Kategori">
+                  <span className={`cat-badge ${badgeClass}`}>
+                    {obat.kategori || "Belum diatur"}
+                  </span>
+                </td>
+                <td data-label="Harga" className="medicine-price">
+                  {formatRupiah(obat.harga)}
+                </td>
+                <td data-label="Pemasok">
+                  <div className="supplier-cell-stack">
+                    {obat.pemasokId?.kode && (
+                      <span className="code-chip">{obat.pemasokId.kode}</span>
+                    )}
+                    <span className="supplier-name-text">
+                      {obat.pemasokId?.nama || "-"}
+                    </span>
+                  </div>
+                </td>
+                <td data-label="Dibuat" className="date-cell">
+                  {obat.createdAt
+                    ? new Date(obat.createdAt).toLocaleDateString("id-ID", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "-"}
+                </td>
+                <td data-label="Aksi">
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className={`action-btn ${isRowEditing ? "is-active-edit" : ""}`}
+                      onClick={() => onEdit(obat)}
+                    >
+                      <EditIcon size={14} />
+                      <span>{isRowEditing ? "Sedang diubah" : "Ubah"}</span>
+                    </button>
+                    {isAdmin && (
+                      <button
+                        className="action-btn delete-button"
+                        type="button"
+                        onClick={() => onDelete(obat)}
+                      >
+                        <TrashIcon size={14} />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -92,6 +164,7 @@ export default function ObatPage() {
     pemasokId: "",
   });
   const [editingId, setEditingId] = useState(null);
+  const [editingName, setEditingName] = useState("");
   const [actionError, setActionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -99,8 +172,34 @@ export default function ObatPage() {
   const [deleting, setDeleting] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
+
+  const stats = useMemo(() => {
+    const categories = new Set(obat.map((item) => item.kategori).filter(Boolean));
+    const linkedSuppliers = new Set(
+      obat
+        .map((item) =>
+          typeof item.pemasokId === "object" ? item.pemasokId?._id : item.pemasokId,
+        )
+        .filter(Boolean),
+    );
+    const totalHarga = obat.reduce(
+      (sum, item) => sum + (Number(item.harga) || 0),
+      0,
+    );
+    const avgHarga = obat.length > 0 ? Math.round(totalHarga / obat.length) : 0;
+
+    return {
+      total: obat.length,
+      categoryCount: categories.size,
+      avgHarga,
+      supplierCount: linkedSuppliers.size,
+    };
+  }, [obat]);
 
   const normalizedSearch = searchText.trim().toLowerCase();
+  const hasActiveFilters = Boolean(normalizedSearch || categoryFilter);
+
   const filteredObat = obat.filter((item) => {
     const pemasokNama =
       typeof item.pemasokId === "object" ? item.pemasokId?.nama : "";
@@ -112,7 +211,9 @@ export default function ObatPage() {
       item.harga,
       pemasokNama,
       pemasokKode,
-    ].some((value) => String(value || "").toLowerCase().includes(normalizedSearch));
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(normalizedSearch),
+    );
     const matchesCategory =
       !categoryFilter || item.kategori === categoryFilter;
     return matchesSearch && matchesCategory;
@@ -126,7 +227,13 @@ export default function ObatPage() {
   function resetForm() {
     setFormData({ nama: "", kategori: "", harga: "", pemasokId: "" });
     setEditingId(null);
+    setEditingName("");
     setActionError("");
+  }
+
+  function resetFilters() {
+    setSearchText("");
+    setCategoryFilter("");
   }
 
   function startEditing(item) {
@@ -140,6 +247,7 @@ export default function ObatPage() {
           : item.pemasokId || "",
     });
     setEditingId(item._id);
+    setEditingName(item.nama);
     setActionError("");
   }
 
@@ -150,10 +258,13 @@ export default function ObatPage() {
 
     try {
       const payload = { ...formData, harga: Number(formData.harga) };
+      const savedName = formData.nama.trim();
       if (editingId) {
         await api.put(`/Medicines/${editingId}`, payload);
+        setToastMessage(`Data obat "${savedName}" berhasil diperbarui.`);
       } else {
         await api.post("/Medicines", payload);
+        setToastMessage(`Obat "${savedName}" berhasil ditambahkan.`);
       }
       resetForm();
       await reload();
@@ -186,6 +297,7 @@ export default function ObatPage() {
       if (editingId === item._id) resetForm();
       await reload();
       setPendingDelete(null);
+      setToastMessage(`Obat "${item.nama}" berhasil dihapus.`);
     } catch (err) {
       setDeleteError(getApiError(err));
     } finally {
@@ -197,40 +309,104 @@ export default function ObatPage() {
     <main className="konten">
       <header className="page-header">
         <div>
-          <span className="page-kicker">Inventori farmasi</span>
+          <span className="page-kicker">Inventori Farmasi</span>
           <h1>Data Obat</h1>
-          <p className="redup">Kelola daftar obat dan pemasok yang terhubung.</p>
-        </div>
-        <div className="page-meta" aria-label="Ringkasan obat">
-          <span>{obat.length}</span>
-          <small>total obat</small>
+          <p className="redup">
+            Kelola katalog sediaan obat, harga satuan, dan pemasok yang terhubung.
+          </p>
         </div>
       </header>
 
+      <section className="stats-grid" aria-label="Ringkasan inventori obat">
+        <article className="stat-card stat-card-highlight">
+          <span className="stat-icon">
+            <PillIcon size={20} />
+          </span>
+          <div className="stat-body">
+            <span className="stat-label">Total Obat</span>
+            <strong className="stat-value">{stats.total}</strong>
+            <span className="stat-sub">item dalam katalog</span>
+          </div>
+        </article>
+
+        <article className="stat-card">
+          <span className="stat-icon is-sky">
+            <LayersIcon size={20} />
+          </span>
+          <div className="stat-body">
+            <span className="stat-label">Bentuk Sediaan</span>
+            <strong className="stat-value">{stats.categoryCount}</strong>
+            <span className="stat-sub">dari {BENTUK_OBAT.length} kategori</span>
+          </div>
+        </article>
+
+        <article className="stat-card">
+          <span className="stat-icon is-lime">
+            <TagIcon size={20} />
+          </span>
+          <div className="stat-body">
+            <span className="stat-label">Rata-rata Harga</span>
+            <strong className="stat-value">{formatRupiah(stats.avgHarga)}</strong>
+            <span className="stat-sub">per item terdaftar</span>
+          </div>
+        </article>
+
+        <article className="stat-card">
+          <span className="stat-icon is-amber">
+            <TruckIcon size={20} />
+          </span>
+          <div className="stat-body">
+            <span className="stat-label">Pemasok Terhubung</span>
+            <strong className="stat-value">{stats.supplierCount}</strong>
+            <span className="stat-sub">mitra aktif menyuplai</span>
+          </div>
+        </article>
+      </section>
+
       <div className="data-layout">
         <aside className="form-panel">
-          <form className="form-data" onSubmit={handleSubmit}>
+          <form
+            className={`form-data ${editingId ? "is-editing" : ""}`}
+            onSubmit={handleSubmit}
+          >
             <div className="panel-heading">
-              <span className="panel-icon" aria-hidden="true">+</span>
+              <span
+                className={`panel-icon ${editingId ? "is-editing" : ""}`}
+                aria-hidden="true"
+              >
+                {editingId ? <EditIcon size={18} /> : <PlusIcon size={18} />}
+              </span>
               <div>
-                <h2>{editingId ? "Ubah Obat" : "Tambah Obat"}</h2>
-                <p className="redup">
-                  {editingId ? "Perbarui informasi obat." : "Isi data obat baru."}
+                <h2>{editingId ? "Ubah Data Obat" : "Tambah Obat Baru"}</h2>
+                <p>
+                  {editingId
+                    ? "Perbarui rincian obat lalu simpan."
+                    : "Masukkan detail sediaan obat baru."}
                 </p>
               </div>
             </div>
+
+            {editingId && (
+              <div className="edit-mode-banner" role="status">
+                <span>
+                  Mode edit: <strong>{editingName}</strong>
+                </span>
+              </div>
+            )}
+
             <label>
               Nama Obat
               <input
                 name="nama"
                 value={formData.nama}
                 onChange={handleChange}
-                placeholder="Contoh: Paracetamol"
+                placeholder="Contoh: Paracetamol 500mg"
                 required
               />
             </label>
+
             <label>
-              Kategori
+              Kategori Sediaan
               <select
                 name="kategori"
                 value={formData.kategori}
@@ -245,8 +421,16 @@ export default function ObatPage() {
                 ))}
               </select>
             </label>
+
             <label>
-              Harga
+              <span className="field-label-row">
+                <span>Harga Satuan (IDR)</span>
+                {formData.harga !== "" && Number(formData.harga) >= 0 && (
+                  <span className="field-hint">
+                    {formatRupiah(formData.harga)}
+                  </span>
+                )}
+              </span>
               <input
                 type="number"
                 name="harga"
@@ -258,6 +442,7 @@ export default function ObatPage() {
                 required
               />
             </label>
+
             <label>
               Pemasok
               <select
@@ -268,22 +453,36 @@ export default function ObatPage() {
                 disabled={loadingPemasok}
               >
                 <option value="">
-                  {loadingPemasok ? "Memuat pemasok..." : "Pilih pemasok"}
+                  {loadingPemasok ? "Memuat daftar pemasok..." : "Pilih pemasok"}
                 </option>
                 {pemasok.map((item) => (
                   <option key={item._id} value={item._id}>
-                    {item.kode} - {item.nama}
+                    {item.kode} — {item.nama}
                   </option>
                 ))}
               </select>
             </label>
-            {actionError && <p className="error">{actionError}</p>}
+
+            {actionError && (
+              <p className="error-alert" role="alert">
+                {actionError}
+              </p>
+            )}
+
             <div className="form-actions">
               <button type="submit" disabled={submitting || loadingPemasok}>
-                {submitting ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Tambah Obat"}
+                {submitting
+                  ? "Menyimpan..."
+                  : editingId
+                    ? "Simpan Perubahan"
+                    : "Tambah Obat"}
               </button>
               {editingId && (
-                <button type="button" onClick={resetForm}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={resetForm}
+                >
                   Batal
                 </button>
               )}
@@ -292,23 +491,55 @@ export default function ObatPage() {
         </aside>
 
         <section className="table-panel" aria-label="Daftar obat">
-          {loading && <p className="redup state-message">Memuat data...</p>}
-          {error && <p className="error state-message">{error}</p>}
-          {!loading && !error && obat.length === 0 && (
-            <p className="redup state-message">Belum ada data obat.</p>
+          {loading && <SkeletonTable />}
+
+          {error && (
+            <p className="error-alert state-error-box" role="alert">
+              {error}
+            </p>
           )}
+
+          {!loading && !error && obat.length === 0 && (
+            <div className="empty-state">
+              <span className="empty-state-icon">
+                <EmptyBoxIcon size={32} />
+              </span>
+              <h3>Belum ada data obat</h3>
+              <p>
+                Tambahkan item obat pertama menggunakan formulir di sebelah kiri
+                untuk mulai membangun katalog inventori.
+              </p>
+            </div>
+          )}
+
           {!loading && !error && obat.length > 0 && (
             <>
               <div className="table-toolbar">
                 <label className="table-filter table-search-filter">
                   Cari obat
-                  <input
-                    type="search"
-                    value={searchText}
-                    onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Nama, kategori, atau pemasok"
-                  />
+                  <div className="search-box">
+                    <span className="search-box-icon">
+                      <SearchIcon size={16} />
+                    </span>
+                    <input
+                      type="search"
+                      value={searchText}
+                      onChange={(event) => setSearchText(event.target.value)}
+                      placeholder="Cari nama, kategori, atau pemasok..."
+                    />
+                    {searchText && (
+                      <button
+                        type="button"
+                        className="search-clear-btn"
+                        aria-label="Hapus pencarian"
+                        onClick={() => setSearchText("")}
+                      >
+                        <CloseIcon size={13} />
+                      </button>
+                    )}
+                  </div>
                 </label>
+
                 <label className="table-filter">
                   Bentuk obat
                   <select
@@ -323,26 +554,55 @@ export default function ObatPage() {
                     ))}
                   </select>
                 </label>
-                <span className="filter-result" aria-live="polite">
-                  {filteredObat.length} dari {obat.length} obat
-                </span>
+
+                <div className="toolbar-meta">
+                  <span className="filter-result" aria-live="polite">
+                    {filteredObat.length} / {obat.length} obat
+                  </span>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      className="filter-reset-link"
+                      onClick={resetFilters}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
               </div>
+
               {filteredObat.length > 0 ? (
                 <TabelObat
                   data={filteredObat}
                   isAdmin={user?.role === "admin"}
+                  editingId={editingId}
                   onEdit={startEditing}
                   onDelete={requestDelete}
                 />
               ) : (
-                <p className="redup state-message">
-                  Tidak ada obat yang cocok dengan pencarian atau filter.
-                </p>
+                <div className="empty-state">
+                  <span className="empty-state-icon">
+                    <SearchIcon size={28} />
+                  </span>
+                  <h3>Tidak ditemukan hasil</h3>
+                  <p>
+                    Tidak ada obat yang cocok dengan kata kunci atau filter
+                    bentuk sediaan yang dipilih.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={resetFilters}
+                  >
+                    Reset pencarian &amp; filter
+                  </button>
+                </div>
               )}
             </>
           )}
         </section>
       </div>
+
       {pendingDelete && (
         <ConfirmDialog
           title="Hapus obat?"
@@ -354,6 +614,8 @@ export default function ObatPage() {
           onConfirm={confirmDelete}
         />
       )}
+
+      <Toast message={toastMessage} onDismiss={() => setToastMessage("")} />
     </main>
   );
 }
