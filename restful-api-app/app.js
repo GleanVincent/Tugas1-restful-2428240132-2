@@ -60,6 +60,14 @@ async function ensureDbConnection(req, res, next) {
   }
 }
 
+// ---------- Normalisasi prefix /api (untuk Vercel Services) ----------
+app.use((req, _res, next) => {
+  if (req.url === "/api" || req.url.startsWith("/api/")) {
+    req.url = req.url.slice(4) || "/";
+  }
+  next();
+});
+
 // ---------- Middleware global ----------
 app.use(logger);
 
@@ -70,26 +78,38 @@ const envOrigins = (process.env.CORS_ORIGIN || "")
 
 const allowedOrigins = [
   ...envOrigins,
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
   "http://localhost:5173",
   "http://localhost:5500",
   "http://127.0.0.1:5173",
   "http://127.0.0.1:5500",
   "null",
-];
+].filter(Boolean);
 
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      const normalizedOrigin = origin ? origin.replace(/\/$/, "") : origin;
-      if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
-        callback(null, true);
-        return;
-      }
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    const normalizedOrigin = origin ? origin.replace(/\/$/, "") : origin;
+    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const sameOriginHttps = host ? `https://${host}` : "";
+    const sameOriginHttp = host ? `http://${host}` : "";
 
-      callback(new Error("Origin tidak diizinkan oleh CORS"));
-    },
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    credentials: true,
+    const isAllowed =
+      !normalizedOrigin ||
+      normalizedOrigin === sameOriginHttps ||
+      normalizedOrigin === sameOriginHttp ||
+      allowedOrigins.includes(normalizedOrigin);
+
+    if (isAllowed) {
+      callback(null, {
+        origin: true,
+        methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        credentials: true,
+      });
+      return;
+    }
+
+    callback(new Error("Origin tidak diizinkan oleh CORS"));
   }),
 );
 app.use(express.json());

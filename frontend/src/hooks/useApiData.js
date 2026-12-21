@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react";
 import api, { getApiError } from "../api";
 
-const apiUrl = import.meta.env.VITE_API_URL;
-
 export default function useApiData(path) {
   const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(Boolean(apiUrl));
+  const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [error, setError] = useState(
-    apiUrl ? "" : "VITE_API_URL belum diatur di file .env proyek frontend.",
-  );
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!apiUrl) return undefined;
-
     const controller = new AbortController();
     api
       .get(path, { signal: controller.signal })
